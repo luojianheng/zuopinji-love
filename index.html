@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>“心迹” - 情感健康伴侣 | PRD与高保真原型</title>
+    <!-- Tailwind CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Mermaid -->
+    <script src="https://lf3-cdn-tos.bytecdntp.com/cdn/expire-1-M/mermaid/8.14.0/mermaid.min.js"></script>
+    <style>
+        :root {
+            --primary: #8B5CF6;
+            --primary-light: #DDD6FE;
+            --secondary: #10B981;
+            --accent: #F59E0B;
+            --background: #FAF7FD;
+            --surface: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            font-family: 'Noto Sans SC', Tahoma, Arial, Roboto, "Droid Sans", "Helvetica Neue", "Droid Sans Fallback", "Heiti SC", "Hiragino Sans GB", Simsun, sans-serif;
+        }
+        body {
+            background-color: var(--background);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+        }
+        .section-card {
+            background: var(--surface);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(139, 92, 246, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+            border: 1px solid #F3F4F6;
+            overflow: hidden;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #A78BFA);
+            color: white;
+            border-radius: 9999px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 14px 0 rgba(139, 92, 246, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(139, 92, 246, 0.4);
+        }
+        .emoji-selector .emoji-btn {
+            transition: all 0.2s ease;
+            border-radius: 1rem;
+        }
+        .emoji-selector .emoji-btn:hover, .emoji-selector .emoji-btn.active {
+            background-color: var(--primary-light);
+            transform: scale(1.1);
+        }
+        .floating-action-btn {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .prototype-screen {
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 12px solid #1F2937;
+            max-width: 320px;
+            margin: 0 auto;
+            overflow: hidden;
+            background-color: white;
+        }
+        .screen-header {
+            height: 60px;
+            border-bottom: 1px solid #F3F4F6;
+        }
+        .tab-active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+        .insight-card {
+            border-left: 4px solid var(--primary);
+            background: linear-gradient(to right, #F5F3FF, transparent);
+        }
+        .mood-timeline-node {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #f6f6ff, #f0efff);
+            border-radius: 1.5rem;
+        }
+    </style>
+    <script>
+        document.addEventListener('DOMContentLoaded', function(){
+            mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+
+            // 简单的交互模拟
+            document.querySelectorAll('.interactive').forEach(el => {
+                if(el.classList.contains('emoji-btn')){
+                    el.addEventListener('click', function(){
+                        this.parentElement.querySelectorAll('.emoji-btn').forEach(btn => btn.classList.remove('active'));
+                        this.classList.add('active');
+                        // 模拟情绪选择反馈
+                        const mood = this.getAttribute('data-mood');
+                        const feedback = document.getElementById('mood-feedback');
+                        if(feedback){
+                            const texts = {
+                                'ecstatic': '太棒了！为你感到高兴！',
+                                'happy': '美好的一天，继续保持！',
+                                'neutral': '平静也是力量。',
+                                'sad': '我在这里陪你。',
+                                'angry': '深呼吸，慢慢来。'
+                            };
+                            feedback.textContent = texts[mood] || '感谢你的分享。';
+                            feedback.classList.remove('hidden');
+                        }
+                    });
+                }
+                if(el.classList.contains('nav-tab')){
+                    el.addEventListener('click', function(e){
+                        e.preventDefault();
+                        const targetId = this.getAttribute('data-target');
+                        document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('tab-active'));
+                        this.classList.add('tab-active');
+                        document.querySelectorAll('.prototype-tab').forEach(tab => tab.classList.add('hidden'));
+                        document.getElementById(targetId).classList.remove('hidden');
+                    });
+                }
+                if(el.classList.contains('quick-record-btn')){
+                    el.addEventListener('click', function(){
+                        alert('🎤 开始录制你的语音日记...（模拟交互）');
+                    });
+                }
+                if(el.classList.contains('activity-card')){
+                    el.addEventListener('click', function(){
+                        this.querySelector('i').classList.toggle('fa-play');
+                        this.querySelector('i').classList.toggle('fa-pause');
+                        const title = this.querySelector('h4').textContent;
+                        alert(`开始进行 "${title}" 引导活动（模拟交互）`);
+                    });
+                }
+            });
+        });
+    </script>
+</head>
+<body class="antialiased">
+    <!-- 导航 -->
+    <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-100 py-4">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-pink-400 flex items-center justify-center">
+                    <i class="fas fa-heart text-white text-sm"></i>
+                </div>
+                <span class="text-xl font-bold text-gray-800">心迹</span>
+                <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">PRD & 原型</span>
+            </div>
+            <div class="flex space-x-4">
+                <a href="#prd" class="text-gray-600 hover:text-purple-600 font-medium">需求文档</a>
+                <a href="#prototype" class="text-gray-600 hover:text-purple-600 font-medium">交互原型</a>
+                <a href="#design" class="text-gray-600 hover:text-purple-600 font-medium">设计理念</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 标题与概述 -->
+    <header class="container mx-auto px-4 py-12 text-center">
+        <h1 class="text-4xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-pink-500">情感健康伴侣</h1>
+        <p class="text-xl text-gray-600 max-w-3xl mx-auto mb-8">一款通过AI辅助的情感日记与健康引导应用，帮助现代人梳理情绪、获得洞察、积极成长。</p>
+        <div class="flex flex-wrap justify-center gap-4">
+            <a href="#prd" class="btn-primary px-8 py-3 inline-block">查看产品需求文档</a>
+            <a href="#prototype" class="border border-purple-300 text-purple-700 px-8 py-3 rounded-full font-medium hover:bg-purple-50 transition">体验交互原型</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 pb-20 space-y-16">
+        <!-- 第一部分：产品需求文档 PRD -->
+        <section id="prd" class="section-card p-8 md:p-12 fade-in">
+            <h2 class="text-3xl font-bold mb-2 text-gray-800">产品需求文档 (PRD)面试作品样例</h2>
+            <p class="text-gray-500 mb-8">版本 1.0 | 2025年10月27日 | 更新人：骆健恒（电话13609082650）</p>
+
+            <div class="mb-10">
+                <h3 class="text-2xl font-semibold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">一、需求背景</h3>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="text-lg font-semibold mb-3 text-gray-700"><i class="fas fa-question-circle text-purple-500 mr-2"></i>解决什么问题？</h4>
+                        <ul class="list-disc pl-5 text-gray-600 space-y-2">
+                            <li><strong>情绪“积压”与“失语”</strong>：现代人情绪波动频繁，但缺乏安全、便捷的出口进行梳理和表达，导致情绪积压。</li>
+                            <li><strong>记录难以坚持与无效</strong>：传统日记形式枯燥，缺乏反馈，用户难以形成习惯，记录内容也多为流水账，缺乏深度洞察。</li>
+                            <li><strong>专业帮助门槛高</strong>：心理服务价格昂贵且有距离感，用户需要一种低门槛、日常化的情绪引导和自我关怀方式。</li>
+                            <li><strong>自我认知模糊</strong>：用户对自身情绪模式和触发因素缺乏系统性了解，难以进行有效的情绪管理。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-semibold mb-3 text-gray-700"><i class="fas fa-users text-purple-500 mr-2"></i>覆盖多少用户？</h4>
+                        <p class="text-gray-600 mb-3">核心目标用户：18-35岁的一二线城市职场人、学生，对自我成长和心理健康有关注，面临一定压力和情绪困扰。</p>
+                        <div class="bg-gray-50 p-4 rounded-xl">
+                            <p class="font-medium text-gray-700 mb-2">用户画像： “焦虑的进取者 - 小雅”</p>
+                            <p class="text-sm text-gray-600">26岁，互联网运营，经常因工作压力和人际关系感到焦虑、低落。尝试过写日记但总坚持不了几天。想了解自己情绪变化的规律，并找到简单有效的舒缓方法。她需要的是一个<strong>私密、省力、有反馈、能给予温和指引</strong>的情感伙伴。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 grid md:grid-cols-3 gap-6">
+                    <div>
+                        <h4 class="text-lg font-semibold mb-3 text-gray-700"><i class="fas fa-calendar-alt text-purple-500 mr-2"></i>上线计划？</h4>
+                        <ol class="list-decimal pl-5 text-gray-600 space-y-1 text-sm">
+                            <li><strong>MVP阶段 (6周)</strong>：核心日记、情绪标签、基础AI分析、简单引导内容上线。</li>
+                            <li><strong>V1.1 (3周后)</strong>：丰富引导活动库，增加数据可视化报告（周/月报）。</li>
+                            <li><strong>V1.2 (6周后)</strong>：社区轻互动（匿名分享/共鸣）、个性化推荐系统优化。</li>
+                        </ol>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-semibold mb-3 text-gray-700"><i class="fas fa-tasks text-purple-500 mr-2"></i>还需要准备什么？</h4>
+                        <ul class="list-disc pl-5 text-gray-600 space-y-1 text-sm">
+                            <li><strong>技术</strong>：自然语言处理(NLP)情感分析模型选型与调优；客户端数据加密方案。</li>
+                            <li><strong>内容</strong>：与心理咨询师/正念导师合作，构建科学的引导活动内容库。</li>
+                            <li><strong>合规</strong>：用户隐私政策、数据安全协议的制定与审查。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-semibold mb-3 text-gray-700"><i class="fas fa-list-ol text-purple-500 mr-2"></i>需求列表 (MVP)</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-gray-600">
+                                <thead class="bg-gray-100">
+                                    <tr><th class="p-2 text-left">需求</th><th class="p-2 text-left">优先级</th><th class="p-2 text-left">状态</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b"><td class="p-2">多模态日记记录（文字、语音）</td><td class="p-2"><span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs">P0</span></td><td class="p-2">待开发</td></tr>
+                                    <tr class="border-b"><td class="p-2">情绪选择与记录</td><td class="p-2"><span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs">P0</span></td><td class="p-2">待开发</td></tr>
+                                    <tr class="border-b"><td class="p-2">基于日记的AI情绪分析与关键词提取</td><td class="p-2"><span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs">P1</span></td><td class="p-2">待开发</td></tr>
+                                    <tr class="border-b"><td class="p-2">个性化引导活动推荐与完成</td><td class="p-2"><span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs">P1</span></td><td class="p-2">待开发</td></tr>
+                                    <tr><td class="p-2">情绪时间轴与简单统计</td><td class="p-2"><span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">P2</span></td><td class="p-2">待开发</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h3 class="text-2xl font-semibold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">二、方案概述</h3>
+                <div class="mb-8">
+                    <h4 class="text-lg font-semibold mb-4">2.1 核心业务流程</h4>
+                    <div class="mermaid">
+                        graph TD
+                            A[用户触发记录需求] --> B{选择记录方式};
+                            B --> C[快速语音记录];
+                            B --> D[文字记录];
+                            C --> E[AI实时转文本并分析];
+                            D --> E;
+                            E --> F[展示情绪分析与关键词];
+                            F --> G[推荐个性化引导活动];
+                            G --> H[完成活动获得反馈];
+                            H --> I[情绪数据沉淀至时间轴];
+                            I --> J[定期生成洞察报告];
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">2.2 核心功能地图</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                        <div class="p-6 bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl">
+                            <div class="w-12 h-12 mx-auto mb-4 rounded-xl bg-purple-100 flex items-center justify-center">
+                                <i class="fas fa-feather-alt text-purple-600 text-xl"></i>
+                            </div>
+                            <h5 class="font-bold text-gray-800 mb-2">记录</h5>
+                            <p class="text-sm text-gray-600">无压力记录情绪与想法</p>
+                        </div>
+                        <div class="p-6 bg-gradient-to-br from-green-50 to-teal-50 rounded-2xl">
+                            <div class="w-12 h-12 mx-auto mb-4 rounded-xl bg-green-100 flex items-center justify-center">
+                                <i class="fas fa-brain text-green-600 text-xl"></i>
+                            </div>
+                            <h5 class="font-bold text-gray-800 mb-2">洞察</h5>
+                            <p class="text-sm text-gray-600">AI分析提供情绪模式洞察</p>
+                        </div>
+                        <div class="p-6 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl">
+                            <div class="w-12 h-12 mx-auto mb-4 rounded-xl bg-amber-100 flex items-center justify-center">
+                                <i class="fas fa-hands-helping text-amber-600 text-xl"></i>
+                            </div>
+                            <h5 class="font-bold text-gray-800 mb-2">引导</h5>
+                            <p class="text-sm text-gray-600">个性化活动促进积极改变</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h3 class="text-2xl font-semibold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">三、细节方案 (MVP核心模块)</h3>
+                <div class="space-y-8">
+                    <div>
+                        <h4 class="text-xl font-semibold mb-4 text-gray-800">3.1 记录模块</h4>
+                        <p class="text-gray-600 mb-4"><strong>设计目标：</strong>将记录门槛降至最低，让“写日记”像发一条语音消息一样简单。</p>
+                        <div class="pl-4 border-l-2 border-gray-200">
+                            <h5 class="font-semibold mb-2 text-gray-700">3.1.1 快速语音记录入口</h5>
+                            <p class="text-gray-600 text-sm mb-3">在首页常驻悬浮按钮，点击直接进入录音界面。录音时提供可视化声波纹，增强反馈。支持录音过程中暂停。</p>
+                            <h5 class="font-semibold mb-2 text-gray-700">3.1.2 情绪选择器</h5>
+                            <p class="text-gray-600 text-sm">在记录前后，通过直观的Emoji矩阵（狂喜、快乐、平静、低落、愤怒等）让用户快速标记当下情绪。此选择将作为AI分析的重要输入。</p>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="text-xl font-semibold mb-4 text-gray-800">3.2 分析与洞察模块</h4>
+                        <p class="text-gray-600 mb-4"><strong>设计目标：</strong>将原始记录转化为用户能看懂、有收获的“情绪洞察报告”，提供“啊哈”时刻。</p>
+                        <div class="pl-4 border-l-2 border-gray-200">
+                            <h5 class="font-semibold mb-2 text-gray-700">3.2.1 AI即时分析卡片</h5>
+                            <p class="text-gray-600 text-sm mb-3">日记保存后，立即生成一张分析卡片，包含：<br>1. <strong>情绪确认</strong>：“你此刻似乎感到[焦虑]。”<br>2. <strong>关键词云</strong>：提取日记中的高频词（如“ deadline ”、“沟通”）。<br>3. <strong>可能的诱因提示</strong>：“‘工作’和‘时间’被多次提及，是它们影响了你的心情吗？”</p>
+                            <h5 class="font-semibold mb-2 text-gray-700">3.2.2 情绪时间轴</h5>
+                            <p class="text-gray-600 text-sm">以日历或时间线形式，可视化展示用户长期的情绪波动。点击某一天可回顾当日日记与分析。</p>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="text-xl font-semibold mb-4 text-gray-800">3.3 引导与行动模块</h4>
+                        <p class="text-gray-600 mb-4"><strong>设计目标：</strong>不止于分析，更要提供可执行的、轻量的下一步行动建议，帮助用户从“知道”到“做到”。</p>
+                        <div class="pl-4 border-l-2 border-gray-200">
+                            <h5 class="font-semibold mb-2 text-gray-700">3.3.1 情境化活动推荐</h5>
+                            <p class="text-gray-600 text-sm mb-3">基于当前情绪和分析结果，推荐1-3个5分钟内的轻量活动。例如，当识别到“焦虑”时，推荐“478呼吸法”引导音频；识别到“低落”时，推荐“写下三件小确幸”。</p>
+                            <h5 class="font-semibold mb-2 text-gray-700">3.3.2 活动完成与激励</h5>
+                            <p class="text-gray-600 text-sm">活动以卡片形式呈现，配有音频或分步图文引导。完成活动后给予正面反馈（如：“你为自己投入了5分钟！”）和轻微的游戏化激励（如解锁成就徽章）。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-2xl font-semibold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">四、非功能性需求</h3>
+                <div class="grid md:grid-cols-3 gap-6 text-sm">
+                    <div>
+                        <h4 class="font-semibold mb-2 text-gray-700"><i class="fas fa-tachometer-alt text-green-500 mr-2"></i>性能需求</h4>
+                        <ul class="list-disc pl-5 text-gray-600 space-y-1">
+                            <li>应用启动时间 &lt; 2秒。</li>
+                            <li>语音转文字响应时间 &lt; 3秒。</li>
+                            <li>AI分析生成时间 &lt; 5秒。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold mb-2 text-gray-700"><i class="fas fa-shield-alt text-red-500 mr-2"></i>安全需求</h4>
+                        <ul class="list-disc pl-5 text-gray-600 space-y-1">
+                            <li>所有本地数据（日记、录音）需加密存储。</li>
+                            <li>如需云端同步，必须采用端到端加密。</li>
+                            <li>明确隐私政策，AI分析仅在本地或匿名化后进行。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold mb-2 text-gray-700"><i class="fas fa-mobile-alt text-blue-500 mr-2"></i>兼容性需求</h4>
+                        <ul class="list-disc pl-5 text-gray-600 space-y-1">
+                            <li>iOS 13+ / Android 10+。</li>
+                            <li>适配主流全面屏手机。</li>
+                            <li>支持深色模式。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 第二部分：高保真交互原型 -->
+        <section id="prototype" class="fade-in">
+            <h2 class="text-3xl font-bold mb-8 text-gray-800">高保真交互原型</h2>
+            <p class="text-gray-600 mb-8 text-center">以下是一个可交互的原型流程，模拟了“心迹”App的核心用户体验。请尝试点击有<span class="inline-block w-2 h-2 rounded-full bg-purple-500 mx-1"></span>标记的元素。</p>
+
+            <div class="flex flex-col lg:flex-row gap-8 items-start">
+                <!-- 原型设备容器 -->
+                <div class="lg:w-2/5 lg:sticky lg:top-24">
+                    <div class="prototype-screen mx-auto">
+                        <!-- 设备状态栏 -->
+                        <div class="screen-header flex items-center justify-between px-6 pt-1">
+                            <div class="text-xs font-semibold text-gray-700">9:41</div>
+                            <div class="flex space-x-1">
+                                <i class="fas fa-signal text-gray-500"></i>
+                                <i class="fas fa-wifi text-gray-500"></i>
+                                <i class="fas fa-battery-three-quarters text-gray-500"></i>
+                            </div>
+                        </div>
+                        <!-- 原型标签导航 -->
+                        <div class="flex border-b border-gray-200 bg-gray-50">
+                            <a href="#" data-target="tab-home" class="nav-tab tab-active flex-1 text-center py-3 text-sm font-medium interactive"><i class="fas fa-home mr-1"></i>首页</a>
+                            <a href="#" data-target="tab-insight" class="nav-tab flex-1 text-center py-3 text-sm font-medium text-gray-500 interactive"><i class="fas fa-chart-line mr-1"></i>洞察</a>
+                            <a href="#" data-target="tab-guide" class="nav-tab flex-1 text-center py-3 text-sm font-medium text-gray-500 interactive"><i class="fas fa-compass mr-1"></i>引导</a>
+                        </div>
+                        <!-- 原型内容区域 -->
+                        <div class="p-6 h-[580px] overflow-y-auto">
+                            <!-- 首页 Tab -->
+                            <div id="tab-home" class="prototype-tab space-y-6">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">晚上好，小雅。</h3>
+                                        <p class="text-sm text-gray-500">今天过得怎么样？</p>
+                                    </div>
+                                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-300 to-pink-300 flex items-center justify-center">
+                                        <i class="fas fa-user text-white"></i>
+                                    </div>
+                                </div>
+
+                                <!-- 快速记录按钮 -->
+                                <div class="relative text-center py-8">
+                                    <div class="floating-action-btn absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                                        <button class="quick-record-btn interactive w-20 h-20 rounded-full btn-primary flex items-center justify-center text-white">
+                                            <i class="fas fa-microphone text-2xl"></i>
+                                        </button>
+                                    </div>
+                                    <p class="text-sm text-gray-500 mt-24">点击麦克风，说说心里话</p>
+                                </div>
+
+                                <!-- 情绪选择器 -->
+                                <div>
+                                    <h4 class="font-semibold text-gray-700 mb-3">选择你此刻的情绪</h4>
+                                    <div class="emoji-selector grid grid-cols-5 gap-3 mb-4">
+                                        <button data-mood="ecstatic" class="emoji-btn interactive flex flex-col items-center justify-center p-3">
+                                            <span class="text-3xl mb-1">😄</span>
+                                            <span class="text-xs">狂喜</span>
+                                        </button>
+                                        <button data-mood="happy" class="emoji-btn interactive flex flex-col items-center justify-center p-3 active">
+                                            <span class="text-3xl mb-1">😊</span>
+                                            <span class="text-xs">快乐</span>
+                                        </button>
+                                        <button data-mood="neutral" class="emoji-btn interactive flex flex-col items-center justify-center p-3">
+                                            <span class="text-3xl mb-1">😐</span>
+                                            <span class="text-xs">平静</span>
+                                        </button>
+                                        <button data-mood="sad" class="emoji-btn interactive flex flex-col items-center justify-center p-3">
+                                            <span class="text-3xl mb-1">😔</span>
+                                            <span class="text-xs">低落</span>
+                                        </button>
+                                        <button data-mood="angry" class="emoji-btn interactive flex flex-col items-center justify-center p-3">
+                                            <span class="text-3xl mb-1">😠</span>
+                                            <span class="text-xs">愤怒</span>
+                                        </button>
+                                    </div>
+                                    <p id="mood-feedback" class="text-sm text-center text-purple-600 font-medium hidden">美好的一天，继续保持！</p>
+                                </div>
+
+                                <!-- 最近日记 -->
+                                <div>
+                                    <div class="flex justify-between items-center mb-3">
+                                        <h4 class="font-semibold text-gray-700">最近的记录</h4>
+                                        <a href="#" class="text-xs text-purple-600"><i class="fas fa-history mr-1"></i>查看全部</a>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <div class="p-4 rounded-xl border border-gray-200">
+                                            <div class="flex justify-between mb-2">
+                                                <span class="text-xs text-gray-500">今天 18:30</span>
+                                                <span class="text-2xl">😰</span>
+                                            </div>
+                                            <p class="text-sm text-gray-700 line-clamp-2">项目会议开得不太顺利，感觉自己的提议没有被重视，deadline又提前了，压力很大...</p>
+                                        </div>
+                                        <div class="p-4 rounded-xl border border-gray-200">
+                                            <div class="flex justify-between mb-2">
+                                                <span class="text-xs text-gray-500">昨天 20:15</span>
+                                                <span class="text-2xl">😊</span>
+                                            </div>
+                                            <p class="text-sm text-gray-700 line-clamp-2">下班后和好友吃了一顿美味的火锅，聊了很多，感觉被治愈了。回家的路上看到了很美的夕阳。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 洞察 Tab -->
+                            <div id="tab-insight" class="prototype-tab hidden space-y-6">
+                                <h3 class="font-bold text-gray-800">你的情绪洞察</h3>
+                                <!-- 情绪时间轴 -->
+                                <div class="stat-card p-5">
+                                    <h4 class="font-semibold mb-4 flex items-center"><i class="fas fa-calendar-day text-purple-500 mr-2"></i>本周情绪曲线</h4>
+                                    <div class="flex items-end justify-between h-32 mb-2">
+                                        <div class="flex flex-col items-center">
+                                            <div class="mood-timeline-node bg-gradient-to-t from-red-400 to-red-300 mb-1"></div>
+                                            <div class="text-xs">一</div>
+                                        </div>
+                                        <div class="flex flex-col items-center">
+                                            <div class="mood-timeline-node bg-gradient-to-t from-yellow-400 to-yellow-300 mb-1"></div>
+                                            <div class="text-xs">二</div>
+                                        </div>
+                                        <div class="flex flex-col items-center">
+                                            <div class="mood-timeline-node bg-gradient-to-t from-green-400 to-green-300 mb-1"></div>
+                                            <div class="text-xs">三</div>
+                                        </div>
+                                        <div class="flex flex-col items-center">
+                                            <div class="mood-timeline-node bg-gradient-to-t from-purple-400 to-purple-300 mb-1"></div>
+                                            <div class="text-xs">四</div>
+                                        </div>
+                                        <div class="flex flex-col items-center">
+                                            <div class="mood-timeline-node bg-gradient-to-t from-blue-400 to-blue-300 mb-1"></div>
+                                            <div class="text-xs">五</div>
+                                        </div>
+                                        <div class="flex flex-col items-center">
+                                            <div class="mood-timeline-node bg-gradient-to-t from-red-400 to-red-300 mb-1"></div>
+                                            <div class="text-xs">六</div>
+                                        </div>
+                                        <div class="flex flex-col items-center">
+                                            <div class="mood-timeline-node bg-gradient-to-t from-yellow-400 to-yellow-300 mb-1"></div>
+                                            <div class="text-xs">日</div>
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-gray-500 text-center">点击圆点查看当日详情</p>
+                                </div>
+                                <!-- AI分析卡片 -->
+                                <div class="insight-card p-5">
+                                    <h4 class="font-semibold mb-3 flex items-center"><i class="fas fa-robot text-purple-500 mr-2"></i>AI发现</h4>
+                                    <p class="text-sm text-gray-700 mb-3">过去一周，当你提到<strong class="bg-yellow-100 px-1">“工作”</strong>和<strong class="bg-yellow-100 px-1">“时间”</strong>时，情绪偏向<strong class="text-red-500">焦虑</strong>或<strong class="text-yellow-500">压力</strong>。</p>
+                                    <p class="text-sm text-gray-700">而提到<strong class="bg-green-100 px-1">“朋友”</strong>、<strong class="bg-green-100 px-1">“美食”</strong>和<strong class="bg-green-100 px-1">“自然”</strong>时，情绪则明显更<strong class="text-green-500">积极</strong>、<strong class="text-green-500">放松</strong>。</p>
+                                    <div class="mt-4 text-xs text-gray-500">
+                                        <i class="fas fa-lightbulb mr-1"></i> 提示：尝试在工作间隙安排一些与朋友的小聚或户外散步？
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 引导 Tab -->
+                            <div id="tab-guide" class="prototype-tab hidden space-y-6">
+                                <h3 class="font-bold text-gray-800">为你推荐的引导</h3>
+                                <p class="text-sm text-gray-500">基于你最近的记录，试试这些活动来调节心情：</p>
+                                <div class="space-y-4">
+                                    <div class="activity-card interactive p-5 rounded-2xl border border-purple-200 bg-gradient-to-r from-purple-50 to-white">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <div class="flex items-center mb-1">
+                                                    <div class="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center mr-3">
+                                                        <i class="fas fa-wind text-purple-600"></i>
+                                                    </div>
+                                                    <h4 class="font-semibold text-gray-800">478呼吸法</h4>
+                                                </div>
+                                                <p class="text-sm text-gray-600 ml-11">缓解焦虑，快速平静</p>
+                                            </div>
+                                            <button class="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center">
+                                                <i class="fas fa-play"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="activity-card interactive p-5 rounded-2xl border border-green-200 bg-gradient-to-r from-green-50 to-white">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <div class="flex items-center mb-1">
+                                                    <div class="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center mr-3">
+                                                        <i class="fas fa-star text-green-600"></i>
+                                                    </div>
+                                                    <h4 class="font-semibold text-gray-800">三件小确幸</h4>
+                                                </div>
+                                                <p class="text-sm text-gray-600 ml-11">记录今天的小小美好</p>
+                                            </div>
+                                            <button class="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center">
+                                                <i class="fas fa-play"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="activity-card interactive p-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-white">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <div class="flex items-center mb-1">
+                                                    <div class="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center mr-3">
+                                                        <i class="fas fa-spa text-blue-600"></i>
+                                                    </div>
+                                                    <h4 class="font-semibold text-gray-800">身体扫描冥想</h4>
+                                                </div>
+                                                <p class="text-sm text-gray-600 ml-11">5分钟放松全身</p>
+                                            </div>
+                                            <button class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                                                <i class="fas fa-play"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-center text-sm text-gray-500 mt-4">模拟交互原型 | 尝试点击情绪图标、底部导航、录音按钮和引导卡片</p>
+                </div>
+
+                <!-- 原型流程解说 -->
+                <div class="lg:w-3/5 space-y-8">
+                    <div class="section-card p-8">
+                        <h4 class="text-xl font-bold mb-4 text-gray-800 flex items-center"><i class="fas fa-play-circle text-purple-500 mr-3"></i>核心用户旅程解说</h4>
+                        <div class="space-y-6">
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center mr-4 mt-1">
+                                    <span class="font-bold text-purple-600">1</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-semibold text-gray-800 mb-1">无压力的开始</h5>
+                                    <p class="text-gray-600">首页以亲切的问候和<strong>极其醒目的语音按钮</strong>作为焦点，将传统“写日记”的认知负担转化为“说句话”的轻松动作。这是克服“记录启动阻力”的关键设计。</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-green-100 flex items-center justify-center mr-4 mt-1">
+                                    <span class="font-bold text-green-600">2</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-semibold text-gray-800 mb-1">即时、有价值的反馈</h5>
+                                    <p class="text-gray-600">记录完成后，用户立即获得<strong>情绪确认</strong>和<strong>AI分析卡片</strong>（见“洞察”页）。这解决了传统日记“写了白写”、缺乏反馈的痛点，提供了即时的价值感和自我认知。</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center mr-4 mt-1">
+                                    <span class="font-bold text-amber-600">3</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-semibold text-gray-800 mb-1">从认知到行动</h5>
+                                    <p class="text-gray-600">基于分析结果，App在“引导”页提供<strong>个性化、可执行的活动推荐</strong>。这解决了用户“知道心情不好，但不知道怎么做”的困境，将情绪管理从被动记录转向主动调节。</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mr-4 mt-1">
+                                    <span class="font-bold text-blue-600">4</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-semibold text-gray-800 mb-1">长期追踪与模式发现</h5>
+                                    <p class="text-gray-600">“洞察”页的<strong>情绪时间轴</strong>和<strong>模式分析</strong>，帮助用户跳出单次情绪，看到长期规律（如“每周一焦虑”），实现更深层次的自我了解，这是专业心理咨询中常用的方法。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 第三部分：设计理念与系统 -->
+        <section id="design" class="section-card p-8 md:p-12 fade-in">
+            <h2 class="text-3xl font-bold mb-8 text-gray-800">设计理念与系统</h2>
+
+            <div class="mb-10">
+                <h3 class="text-2xl font-semibold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">痛点解决方案详解</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="p-4 text-left font-semibold text-gray-700">识别出的核心痛点</th>
+                                <th class="p-4 text-left font-semibold text-gray-700">设计解决方案</th>
+                                <th class="p-4 text-left font-semibold text-gray-700">在原型中的体现</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr>
+                                <td class="p-4 align-top text-gray-600">记录启动难、坚持难</td>
+                                <td class="p-4 align-top text-gray-600"><strong>降低认知与操作门槛：</strong>将“写作”转化为“说话”；提供快速情绪选择器；界面极度简洁，减少干扰。</td>
+                                <td class="p-4 align-top"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 mr-2 mb-1">首页浮动按钮</span><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">Emoji情绪选择</span></td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 align-top text-gray-600">记录后无反馈、无洞察</td>
+                                <td class="p-4 align-top text-gray-600"><strong>即时价值闭环：</strong>引入AI分析，在记录后立即提供情绪确认、关键词提取和潜在诱因提示，让用户感觉“被理解”并获得新知。</td>
+                                <td class="p-4 align-top"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 mr-2">AI分析卡片</span><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">情绪时间轴</span></td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 align-top text-gray-600">不知如何管理/调节情绪</td>
+                                <td class="p-4 align-top text-gray-600"><strong>情境化行动引导：</strong>基于当前情绪和分析结果，推荐科学、轻量的心理练习或活动，提供“下一步”的具体行动，而非空洞建议。</td>
+                                <td class="p-4 align-top"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 mr-2">引导活动卡片</span><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">个性化推荐</span></td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 align-top text-gray-600">对自身情绪模式缺乏了解</td>
+                                <td class="p-4 align-top text-gray-600"><strong>可视化长期洞察：</strong>通过直观的时间轴图表和周期性的模式报告，帮助用户跳出当下，发现规律，提升元认知能力。</td>
+                                <td class="p-4 align-top"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 mr-2">情绪曲线</span><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">模式发现陈述</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h3 class="text-2xl font-semibold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">设计风格与系统</h3>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4 text-gray-700">色彩系统</h4>
+                        <div class="flex space-x-4 mb-6">
+                            <div class="text-center">
+                                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-400 mb-2"></div>
+                                <p class="text-xs font-medium">主色 / 宁静 & 治愈</p>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-400 mb-2"></div>
+                                <p class="text-xs font-medium">辅色 / 成长 & 积极</p>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-400 mb-2"></div>
+                                <p class="text-xs font-medium">强调色 / 温暖 & 活力</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-600 text-sm">以低饱和度、柔和的紫色系为主色调，营造安全、私密、宁静的氛围。绿色和橙色作为功能色，分别用于积极反馈和重要行动提示，传递成长感和温暖感。</p>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4 text-gray-700">交互与动效原则</h4>
+                        <ul class="text-gray-600 text-sm space-y-2">
+                            <li><strong>轻盈流畅：</strong>所有过渡动效使用缓动曲线，模仿自然物理运动，避免生硬切换。</li>
+                            <li><strong>意图明确：</strong>通过微动效（如按钮浮动、选中反馈）清晰传达元素的交互性。</li>
+                            <li><strong>情感化反馈：</strong>完成关键操作（如保存日记、完成活动）时，提供令人愉悦的视觉和触觉（模拟）反馈，创造正向激励。</li>
+                            <li><strong>渐进式呈现：</strong>复杂信息（如分析报告）分步或渐入呈现，降低信息过载的风险。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-2xl font-semibold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">设计亮点与创新</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="p-6 bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl">
+                        <div class="w-12 h-12 rounded-xl bg-white flex items-center justify-center mb-4 shadow-sm">
+                            <i class="fas fa-comments text-purple-600 text-xl"></i>
+                        </div>
+                        <h4 class="font-bold text-gray-800 mb-2">对话式AI分析</h4>
+                        <p class="text-sm text-gray-600">AI分析结果以“对话体”和“发现体”呈现（如：“你此刻似乎感到...”“我发现当你提到...”），而非冷冰冰的数据报表。这模拟了被一位善解人意的朋友倾听和回应的感觉，增强了情感连接和信任感。</p>
+                    </div>
+                    <div class="p-6 bg-gradient-to-br from-green-50 to-teal-50 rounded-2xl">
+                        <div class="w-12 h-12 rounded-xl bg-white flex items-center justify-center mb-4 shadow-sm">
+                            <i class="fas fa-bolt text-green-600 text-xl"></i>
+                        </div>
+                        <h4 class="font-bold text-gray-800 mb-2">“微行动”引导库</h4>
+                        <p class="text-sm text-gray-600">引导活动严格控制在5分钟以内，并针对具体情绪（非宽泛的“不开心”）设计。这遵循了行为心理学中的“小步子原理”，极大提高了用户从“想要改变”到“开始行动”的转化率，让情绪管理变得真正可实施。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="border-t border-gray-200 py-8 text-center text-gray-500 text-sm">
+        <p>“心迹”情感健康伴侣 - 产品需求文档与高保真交互原型概念展示</p>
+        <p class="mt-2">本Demo为概念设计，旨在展示产品思维与设计流程的结合。</p>
+        <div class="mt-4 flex justify-center space-x-4">
+            <a href="#prd" class="text-purple-600 hover:text-purple-800"><i class="fas fa-file-alt mr-1"></i>PRD</a>
+            <a href="#prototype" class="text-purple-600 hover:text-purple-800"><i class="fas fa-mobile-alt mr-1"></i>交互原型</a>
+            <a href="#design" class="text-purple-600 hover:text-purple-800"><i class="fas fa-palette mr-1"></i>设计系统</a>
+        </div>
+    </footer>
+</body>
+</html>
